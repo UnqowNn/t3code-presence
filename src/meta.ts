@@ -25,8 +25,13 @@ export const DEFAULT_DISCORD_CLIENT_ID = "1281469923566293143";
  * Where the card artwork is served from (this repository's assets/ folder through jsDelivr).
  * Discord loads `anim/<key>.gif` from here and animates it. `assetBaseUrl: false` in the config
  * switches to asset keys uploaded to the Discord application instead.
+ *
+ * Pinned to the commit that last changed the artwork, not `@main`: Discord and jsDelivr cache
+ * images by URL, so a new commit means a new URL and nobody sees a stale picture. After
+ * re-rendering the assets, commit them, then point ASSET_REV at that commit.
  */
-export const DEFAULT_ASSET_BASE_URL: string | undefined = "https://cdn.jsdelivr.net/gh/UnqowNn/t3code-presence@main/assets";
+const ASSET_REV = "29bb97e";
+export const DEFAULT_ASSET_BASE_URL: string | undefined = `https://cdn.jsdelivr.net/gh/UnqowNn/t3code-presence@${ASSET_REV}/assets`;
 
 /** The only OAuth scope requested from T3 Code. Read-only: it cannot start, message or stop threads. */
 export const T3_SCOPE = "orchestration:read";
