@@ -6,9 +6,10 @@ import { fileURLToPath } from "node:url";
 
 const LABEL = "dev.t3code-presence";
 
-/** Absolute path of the running CLI script (dist/cli.js). */
+/** Absolute path of the CLI entry (dist/cli.js), which sits next to this module. */
 export function cliScriptPath(): string {
-  return fileURLToPath(import.meta.url);
+  // import.meta.url is this file (autostart.js), not the CLI: resolve the sibling.
+  return path.join(path.dirname(fileURLToPath(import.meta.url)), "cli.js");
 }
 
 /** npx installs into a throwaway cache; autostart must point at a stable install. */

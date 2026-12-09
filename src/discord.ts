@@ -84,6 +84,8 @@ export class DiscordPresence {
       do {
         this.dirty = false;
         if (this.closed) return;
+        // Nothing to show and not connected: no reason to open a connection just to clear it.
+        if (this.desired === null && !this.ready) return;
         if (!(await this.connect())) return;
         if (JSON.stringify(this.desired) === this.lastSentKey) return;
 
@@ -106,6 +108,18 @@ export class DiscordPresence {
     } finally {
       this.flushing = false;
     }
+  }
+
+  /**
+   * Clears the card and drops the Discord connection, but stays usable: the next `set()` with an
+   * activity connects again. Used while T3 Code is closed, so nothing of this app shows in Discord.
+   */
+  async pause(): Promise<void> {
+    this.desired = null;
+    const client = this.client;
+    if (!client) return;
+    if (this.ready) await client.user?.clearActivity().catch(() => undefined);
+    if (this.client === client) this.reset();
   }
 
   async close(): Promise<void> {

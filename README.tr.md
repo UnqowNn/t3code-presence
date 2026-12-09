@@ -66,6 +66,7 @@ Claude Opus 5.5 · +1 paralel görev    ← model ve aynı anda çalışan diğe
 </p>
 
 - **Resmi ve salt okunur:** T3 Code'un kendi MCP uç noktasına OAuth ile bağlanır ve sadece `orchestration:read` yetkisi ister. Thread başlatamaz, mesaj gönderemez, durduramaz.
+- **T3 Code'u takip eder:** Otomatik başlatma açıksa arka planda sessizce bekler; T3 Code açılınca kart görünür, kapanınca kart temizlenir ve T3 Code yeniden açılana kadar Discord bağlantısı kapatılır.
 - **Varsayılan olarak gizli:** Sadece model ve durum gösterilir. Prompt'lar, dosya adları, thread başlıkları ve proje adları Discord'a gönderilmez.
 - **Sessiz ve dayanıklı:** T3 Code ile Discord'un açılmasını bekler, bağlantı koparsa kendisi yeniden bağlanır, uzun süre boşta kalınca kartı gizler.
 

@@ -66,6 +66,7 @@ Claude Opus 5.5 · +1 more running     ← model, other threads working in paral
 </p>
 
 - **Official, read-only integration.** Connects through T3 Code's own MCP endpoint with OAuth and asks only for the `orchestration:read` scope. It cannot start, message or stop threads.
+- **Follows T3 Code.** With autostart on it waits quietly in the background: the moment T3 Code opens, the card appears; when T3 Code closes, it clears the card and disconnects from Discord until T3 Code is back.
 - **Private by default.** Only the model and the status are shown. Prompts, file names, thread titles and project names are never sent to Discord.
 - **Quiet and resilient.** Waits for T3 Code and Discord to start, reconnects on its own and hides the card after a configurable idle time.
 - **English and Turkish** cards.

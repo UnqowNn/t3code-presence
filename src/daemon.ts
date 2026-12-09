@@ -95,14 +95,16 @@ export async function runDaemon(config: Config): Promise<number> {
     } catch (err) {
       await t3?.close();
       t3 = undefined;
+      if (isOffline(err)) {
+        // T3 Code is closed: let go of Discord entirely and just watch for it to open again.
+        await discord.pause();
+        problem("offline", "T3 Code is closed; presence paused until it opens.");
+        return 3_000;
+      }
       discord.set(null);
       if (isAuthError(err)) {
         problem("auth", "T3 Code sign-in expired or was revoked. Run `t3code-presence login`.");
         return 30_000;
-      }
-      if (isOffline(err)) {
-        problem("offline", "T3 Code is not running; waiting for it to start.");
-        return 5_000;
       }
       problem(`error:${errorMessage(err)}`, `T3 Code request failed: ${errorMessage(err)}`);
       return 10_000;

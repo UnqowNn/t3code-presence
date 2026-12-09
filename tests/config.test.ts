@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { autostartContents, isEphemeralInstall } from "../src/autostart.js";
+import { autostartContents, cliScriptPath, isEphemeralInstall } from "../src/autostart.js";
 import { assetBaseUrl, ConfigError, parseConfig } from "../src/config.js";
 import { isOffline } from "../src/daemon.js";
 import { mcpUrlFor, resolveOrigin, runtimeOrigin } from "../src/t3/discovery.js";
@@ -62,6 +62,10 @@ describe("discovery", () => {
 });
 
 describe("autostart", () => {
+  it("launches the CLI entry, not the autostart module itself", () => {
+    expect(path.basename(cliScriptPath())).toBe("cli.js");
+  });
+
   it("quotes paths with spaces for the Windows startup script", () => {
     const vbs = autostartContents("C:\\Program Files\\nodejs\\node.exe", "C:\\Users\\Me\\app\\cli.js", "win32");
     expect(vbs).toContain('shell.Run """C:\\Program Files\\nodejs\\node.exe"" ""C:\\Users\\Me\\app\\cli.js"" start --background", 0, False');
