@@ -1,0 +1,61 @@
+{
+  "name": "t3code-presence",
+  "version": "0.1.0",
+  "description": "Discord Rich Presence for T3 Code: shows the model you're using and what your agent is doing, read-only through T3 Code's official MCP interface.",
+  "type": "module",
+  "author": "UnqowNn",
+  "homepage": "https://github.com/UnqowNn/t3code-presence#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UnqowNn/t3code-presence.git"
+  },
+  "bugs": {
+    "url": "https://github.com/UnqowNn/t3code-presence/issues"
+  },
+  "bin": {
+    "t3code-presence": "./dist/cli.js"
+  },
+  "files": [
+    "dist/",
+    "README.md",
+    "README.tr.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "start": "node dist/cli.js start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run build",
+    "assets": "node scripts/render-assets.mjs",
+    "prepublishOnly": "npm run check"
+  },
+  "keywords": [
+    "t3code",
+    "t3-code",
+    "discord",
+    "rich-presence",
+    "discord-rpc",
+    "mcp",
+    "claude",
+    "codex",
+    "gemini"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@xhayper/discord-rpc": "^1.5.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "gifenc": "^1.0.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
