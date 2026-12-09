@@ -80,6 +80,10 @@ describe("buildActivity", () => {
     expect(key(sub)).toBe("https://example.com/assets/anim/sub-claude-gemini.gif");
     // Pairs are unordered: the file name sorts the two families.
     expect(key(duo)).toBe("https://example.com/assets/anim/duo-claude-openai.gif");
+    expect(buildActivity(duo, base)?.details).toBe("Thinking · Parallel");
+    expect(buildActivity(duo, { ...base, language: "tr" })?.details).toBe("Düşünüyor · Paralel");
+    expect(buildActivity({ ...duo, phase: "waiting_approval" }, base)?.details).toBe("Waiting for approval");
+    expect(buildActivity(sub, base)?.details).toBe("Thinking");
     expect(key({ ...duo, family: "openai", companion: { kind: "parallel", family: "claude" } })).toBe(
       "https://example.com/assets/anim/duo-claude-openai.gif",
     );

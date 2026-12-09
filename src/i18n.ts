@@ -23,6 +23,8 @@ export interface Strings {
   moreRunning: (count: number) => string;
   via: (model: string, provider: string) => string;
   appIdle: string;
+  /** Appended to the phase while another thread runs alongside. */
+  parallel: string;
 }
 
 const en: Strings = {
@@ -47,6 +49,7 @@ const en: Strings = {
   moreRunning: (count) => `+${count} more running`,
   via: (model, provider) => `${model} via ${provider}`,
   appIdle: "T3 Code",
+  parallel: "Parallel",
 };
 
 const tr: Strings = {
@@ -71,6 +74,7 @@ const tr: Strings = {
   moreRunning: (count) => `+${count} paralel görev`,
   via: (model, provider) => `${model} · ${provider}`,
   appIdle: "T3 Code",
+  parallel: "Paralel",
 };
 
 export function strings(lang: Lang): Strings {

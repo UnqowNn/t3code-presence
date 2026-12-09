@@ -58,6 +58,20 @@ export function fitText(text: string, max = 128): string {
  * Large image key. Animated artwork has one loop per family and phase (`claude-thinking`), so the
  * model's mark itself moves the way the phase feels; static uploads only exist per family.
  */
+/**
+ * Which pair the card shows, if any. Waiting on the user outranks a companion; hiding the
+ * parallel count hides the parallel pair too. Drives both the artwork and the "Parallel" tag.
+ */
+export function shownCompanion(
+  phase: Phase,
+  companion: Companion | null,
+  opts: Pick<CardOptions, "showParallelCount">,
+): Companion["kind"] | null {
+  if (!companion || phase === "waiting_approval" || phase === "waiting_input") return null;
+  if (companion.kind === "parallel" && opts.showParallelCount === false) return null;
+  return companion.kind;
+}
+
 export function largeAsset(
   family: Family,
   phase: Phase,
@@ -66,13 +80,11 @@ export function largeAsset(
 ): string {
   const key = FAMILY_ASSET[family];
   if (!opts.assetBaseUrl || opts.animated === false) return key;
-  // Waiting on the user outranks everything: keep the amber "waiting" artwork then.
-  const waiting = phase === "waiting_approval" || phase === "waiting_input";
-  if (companion && !waiting) {
+  // Two marks talking: parent and its subagent, or two threads running side by side.
+  const pair = shownCompanion(phase, companion, opts);
+  if (pair && companion) {
     const other = FAMILY_ASSET[companion.family];
-    // Two marks talking: parent and its subagent, or two threads running side by side.
-    if (companion.kind === "subagent") return `sub-${key}-${other}`;
-    if (opts.showParallelCount !== false) return `duo-${[key, other].sort().join("-")}`;
+    return pair === "subagent" ? `sub-${key}-${other}` : `duo-${[key, other].sort().join("-")}`;
   }
   return `${key}-${phaseAsset(phase).slice("phase-".length)}`;
 }
@@ -111,9 +123,10 @@ export function buildActivity(state: PresenceState, opts: CardOptions): SetActiv
   }
 
   const more = opts.showParallelCount && state.othersActive > 0 ? t.moreRunning(state.othersActive) : null;
+  const parallel = shownCompanion(state.phase, state.companion, opts) === "parallel";
   return {
     type: 0,
-    details: fitText(t.phase[state.phase]),
+    details: fitText(parallel ? `${t.phase[state.phase]} · ${t.parallel}` : t.phase[state.phase]),
     state: fitText(joinParts([model, project, more])),
     startTimestamp: opts.showElapsed && state.startedAt ? state.startedAt : undefined,
     largeImageKey: image(largeAsset(state.family, state.phase, opts, state.companion)),
