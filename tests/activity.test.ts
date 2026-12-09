@@ -1,3 +1,4 @@
+import type { Phase } from "../src/i18n.js";
 import { describe, expect, it } from "vitest";
 import { buildActivity, fitText, type CardOptions } from "../src/activity.js";
 import type { PresenceState } from "../src/state.js";
@@ -52,8 +53,22 @@ describe("buildActivity", () => {
 
   it("uses animated artwork when an asset base is set", () => {
     const a = buildActivity(active, { ...opts, assetBaseUrl: "https://example.com/assets/" });
-    expect(a?.largeImageKey).toBe("https://example.com/assets/anim/claude.gif");
+    expect(a?.largeImageKey).toBe("https://example.com/assets/anim/claude-thinking.gif");
     expect(a?.smallImageKey).toBe("https://example.com/assets/anim/phase-thinking.gif");
+  });
+
+  it("moves the large mark with the phase", () => {
+    const base = { ...opts, assetBaseUrl: "https://example.com/assets" };
+    const key = (phase: Phase) => buildActivity({ ...active, phase }, base)?.largeImageKey;
+    expect(key("editing")).toBe("https://example.com/assets/anim/claude-editing.gif");
+    expect(key("running_command")).toBe("https://example.com/assets/anim/claude-command.gif");
+    expect(key("waiting_input")).toBe("https://example.com/assets/anim/claude-waiting.gif");
+    expect(key("reading")).toBe("https://example.com/assets/anim/claude-working.gif");
+    const idle = buildActivity(
+      { kind: "idle", model: "gpt-6-luna", providerInstanceId: "codex", family: "openai", idleSince: 0, projectId: null },
+      base,
+    );
+    expect(idle?.largeImageKey).toBe("https://example.com/assets/anim/t3code-idle.gif");
   });
 
   it("falls back to stills when animation is off", () => {

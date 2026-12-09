@@ -54,6 +54,16 @@ export function fitText(text: string, max = 128): string {
   return sized.length < 2 ? `${sized}  ` : sized;
 }
 
+/**
+ * Large image key. Animated artwork has one loop per family and phase (`claude-thinking`), so the
+ * model's mark itself moves the way the phase feels; static uploads only exist per family.
+ */
+export function largeAsset(family: Family, phase: Phase, opts: Pick<CardOptions, "assetBaseUrl" | "animated">): string {
+  const key = FAMILY_ASSET[family];
+  if (!opts.assetBaseUrl || opts.animated === false) return key;
+  return `${key}-${phaseAsset(phase).slice("phase-".length)}`;
+}
+
 function imageResolver(opts: CardOptions): (key: string) => string {
   const base = opts.assetBaseUrl?.replace(/\/+$/, "");
   if (!base) return (key) => key;
@@ -79,7 +89,7 @@ export function buildActivity(state: PresenceState, opts: CardOptions): SetActiv
       type: 0,
       details: fitText(t.phase.idle),
       state: fitText(joinParts([t.lastUsed(model), project])),
-      largeImageKey: image("t3code"),
+      largeImageKey: image(largeAsset("generic", "idle", opts)),
       largeImageText: fitText(t.appIdle),
       smallImageKey: image(phaseAsset("idle")),
       smallImageText: fitText(t.phase.idle),
@@ -93,7 +103,7 @@ export function buildActivity(state: PresenceState, opts: CardOptions): SetActiv
     details: fitText(t.phase[state.phase]),
     state: fitText(joinParts([model, project, more])),
     startTimestamp: opts.showElapsed && state.startedAt ? state.startedAt : undefined,
-    largeImageKey: image(FAMILY_ASSET[state.family]),
+    largeImageKey: image(largeAsset(state.family, state.phase, opts)),
     largeImageText: fitText(t.via(model, provider)),
     smallImageKey: image(phaseAsset(state.phase)),
     smallImageText: fitText(t.phase[state.phase]),

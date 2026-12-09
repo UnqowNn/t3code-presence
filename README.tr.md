@@ -33,7 +33,16 @@
   <img src="assets/anim/phase-idle.gif" width="56" alt="Boşta">
 </p>
 
-Kartta bir **model işareti** (büyük görsel) ve bir **durum rozeti** (küçük görsel) bulunur. İkisi de noktalardan oluşan animasyonlardır: büyük görsel modele, rozet ajanın yaptığı işe göre değişir.
+Kartta bir **model işareti** (büyük görsel) ve bir **durum rozeti** (küçük görsel) bulunur. İkisi de noktalardan oluşan animasyonlardır: büyük görsel modele, rozet ajanın yaptığı işe göre değişir. Model işareti aşamaya da tepki verir: düşünürken kıvılcımlanır, kod düzenlerken satır satır yazılır, komut çalışırken taranır, seni beklerken kehribar renkli bir dalga yayar.
+
+<p align="center">
+  <img src="assets/anim/claude-thinking.gif" width="80" alt="Düşünüyor">
+  <img src="assets/anim/claude-working.gif" width="80" alt="Çalışıyor">
+  <img src="assets/anim/claude-editing.gif" width="80" alt="Kod düzenliyor">
+  <img src="assets/anim/claude-command.gif" width="80" alt="Komut çalıştırıyor">
+  <img src="assets/anim/claude-waiting.gif" width="80" alt="Onay bekliyor">
+  <img src="assets/anim/claude-idle.gif" width="80" alt="Boşta">
+</p>
 
 ```
 T3 Code oynuyor
@@ -46,6 +55,7 @@ Claude Opus 5.5 · +1 paralel görev    ← model ve aynı anda çalışan diğe
 
 - **Canlı durum:** *Düşünüyor*, *Dosyaları okuyor*, *Kod düzenliyor*, *Komut çalıştırıyor*, *Kod tabanında arıyor*, *Web'de araştırıyor*, *Onay bekliyor*, *Boşta*…
 - **Modele göre değişir:** Claude, GPT/Codex, Gemini, Cursor ve OpenCode için ayrı animasyon ve okunabilir model adı (`claude-opus-5-5` → *Claude Opus 5.5*).
+- **Noktalardan animasyonlar:** Koddan üretilen, kesintisiz dönen özgün çizimler; şirket logosu yok. İşaretler, yaylı noktalarla halftone çizilmiş ışıklı 3B şekillerdir. Bir akış alanı ve görünmez gezgin bir imleç noktaları iter, parlak noktalar hafifçe ışır. 6 işaret × 6 aşama, Discord'un gerçekte gösterdiği ~80 px için ayarlandı.
 - **Paralel işler:** Birden fazla thread çalışıyorsa önce onay bekleyeni, yoksa en son çalışanı gösterir ve yanına `+N paralel görev` yazar.
 - **Resmi ve salt okunur:** T3 Code'un kendi MCP uç noktasına OAuth ile bağlanır ve sadece `orchestration:read` yetkisi ister. Thread başlatamaz, mesaj gönderemez, durduramaz.
 - **Varsayılan olarak gizli:** Sadece model ve durum gösterilir. Prompt'lar, dosya adları, thread başlıkları ve proje adları Discord'a gönderilmez.

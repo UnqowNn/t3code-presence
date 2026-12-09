@@ -30,6 +30,7 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test && npm run build",
     "assets": "node scripts/render-assets.mjs",
+    "playground": "node scripts/build-playground.mjs",
     "prepublishOnly": "npm run check"
   },
   "keywords": [

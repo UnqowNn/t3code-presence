@@ -33,7 +33,16 @@
   <img src="assets/anim/phase-idle.gif" width="56" alt="Idle">
 </p>
 
-Each card pairs a **model mark** (large image) with a **status badge** (small image). Both are dot-matrix animations: the large one changes with the model, the badge with what the agent is doing.
+Each card pairs a **model mark** (large image) with a **status badge** (small image). Both are dot-matrix animations: the large one changes with the model, the badge with what the agent is doing. The model mark reacts to the phase too: it sparks while thinking, types line by line while editing, gets scanned while a command runs and sends out an amber pulse while it waits for you.
+
+<p align="center">
+  <img src="assets/anim/claude-thinking.gif" width="80" alt="Thinking">
+  <img src="assets/anim/claude-working.gif" width="80" alt="Working">
+  <img src="assets/anim/claude-editing.gif" width="80" alt="Editing">
+  <img src="assets/anim/claude-command.gif" width="80" alt="Running commands">
+  <img src="assets/anim/claude-waiting.gif" width="80" alt="Waiting for approval">
+  <img src="assets/anim/claude-idle.gif" width="80" alt="Idle">
+</p>
 
 ```
 Playing T3 Code
@@ -46,7 +55,7 @@ Claude Opus 5.5 · +1 more running     ← model, other threads working in paral
 
 - **Live status.** The card follows the agent as it works: *Thinking*, *Reading files*, *Editing code*, *Running commands*, *Searching the codebase*, *Researching the web*, *Waiting for approval*, *Idle*…
 - **Changes with the model.** Claude, GPT/Codex, Gemini, Cursor and OpenCode each get their own animated mark and a readable model name (`claude-opus-5-5` → *Claude Opus 5.5*). Switch models mid-thread and the card follows.
-- **Dot-matrix animations.** Original, seamlessly looping artwork rendered from code (`scripts/render-assets.mjs`), no vendor logos.
+- **Dot-matrix animations.** Original, seamlessly looping artwork rendered from code, no vendor logos. Marks are lit 3D shapes drawn as a halftone of springy dots, nudged by a flow field and an invisible wandering cursor, with a soft glow. 6 marks × 6 phases, tuned for the ~80 px Discord actually shows.
 - **Parallel work.** When several threads run at once, the card shows the one that needs you first (an approval), otherwise the most recent, plus `+N more running`.
 - **Official, read-only integration.** Connects through T3 Code's own MCP endpoint with OAuth and asks only for the `orchestration:read` scope. It cannot start, message or stop threads.
 - **Private by default.** Only the model and the status are shown. Prompts, file names, thread titles and project names are never sent to Discord.
@@ -157,7 +166,8 @@ Every few seconds the app lists active threads across all projects, picks the on
 ```bash
 npm install
 npm run check        # typecheck + tests + build
-npm run assets       # re-render assets/anim/*.gif, assets/*.png and docs/artwork.png
+npm run assets       # re-render assets/anim/*.gif, assets/*.png and docs/*.png
+npm run playground   # build docs/playground.html: the same engine live, with sliders
 node dist/cli.js status
 ```
 
