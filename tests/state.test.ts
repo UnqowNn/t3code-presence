@@ -93,6 +93,8 @@ describe("activeState", () => {
 
 describe("companionOf", () => {
   const focus = thread({ threadId: "main" });
+  /** Long after every fixture's updatedAt, so only status decides. */
+  const later = Date.parse("2026-12-10T00:00:00.000Z");
 
   it("prefers the focused thread's own running subagent", () => {
     const threads = [
@@ -100,7 +102,7 @@ describe("companionOf", () => {
       thread({ threadId: "other", model: "gpt-6-luna", providerInstanceId: "codex" }),
       thread({ threadId: "kid", parentThreadId: "main", relationshipToParent: "subagent", model: "gemini-3-pro", providerInstanceId: "gemini" }),
     ];
-    expect(companionOf(focus, threads)).toEqual({ kind: "subagent", family: "gemini" });
+    expect(companionOf(focus, threads, later)).toEqual({ kind: "subagent", family: "gemini" });
   });
 
   it("falls back to a parallel top-level thread", () => {
@@ -110,11 +112,25 @@ describe("companionOf", () => {
       thread({ threadId: "foreign-kid", parentThreadId: "x", relationshipToParent: "subagent" }),
       thread({ threadId: "other", model: "gpt-6-luna", providerInstanceId: "codex" }),
     ];
-    expect(companionOf(focus, threads)).toEqual({ kind: "parallel", family: "openai" });
+    expect(companionOf(focus, threads, later)).toEqual({ kind: "parallel", family: "openai" });
+  });
+
+  it("treats an idle-looking subagent that just took a step as running", () => {
+    const now = Date.parse("2026-12-09T18:00:10.000Z");
+    const kid = (updatedAt: string) =>
+      thread({ threadId: "kid", parentThreadId: "main", relationshipToParent: "subagent", status: "idle", updatedAt });
+    expect(companionOf(focus, [focus, kid("2026-12-09T18:00:00.000Z")], now)).toEqual({ kind: "subagent", family: "claude" });
+    expect(companionOf(focus, [focus, kid("2026-12-09T17:58:00.000Z")], now)).toBeNull();
+  });
+
+  it("reports delegating while a subagent works, unless waiting on the user", () => {
+    const sub = { kind: "subagent", family: "claude" } as const;
+    expect(activeState(focus, head(), 1, sub)).toMatchObject({ phase: "delegating" });
+    expect(activeState(focus, head({ pendingRequestCount: 1 }), 1, sub)).toMatchObject({ phase: "waiting_approval" });
   });
 
   it("is null when the focused thread works alone", () => {
-    expect(companionOf(focus, [focus, thread({ threadId: "done", status: "completed" })])).toBeNull();
+    expect(companionOf(focus, [focus, thread({ threadId: "done", status: "completed" })], later)).toBeNull();
   });
 });
 

@@ -106,14 +106,24 @@ export function pickFocus<T extends ThreadSummaryLike>(threads: T[]): { focus: T
 }
 
 /**
+ * A provider's built-in subagents (Claude's Agent tool, for example) are mirrored into T3 Code
+ * without runs of their own, so their status stays "idle" even while they work. Each step they
+ * take does bump `updatedAt`, so recent activity is what marks them as running.
+ */
+export const SUBAGENT_RECENT_MS = 30_000;
+
+/**
  * Who the focused thread is "talking to": a running subagent of its own first, otherwise
  * the next most relevant top-level thread running in parallel.
  */
-export function companionOf(focus: ThreadSummaryLike, threads: ThreadSummaryLike[]): Companion | null {
-  const running = threads.filter((t) => t.threadId !== focus.threadId && isActive(t.status));
-  const child = running.filter((t) => t.parentThreadId === focus.threadId).sort(byPriority)[0];
+export function companionOf(focus: ThreadSummaryLike, threads: ThreadSummaryLike[], now = Date.now()): Companion | null {
+  const others = threads.filter((t) => t.threadId !== focus.threadId);
+  const child = others
+    .filter((t) => t.parentThreadId === focus.threadId)
+    .filter((t) => isActive(t.status) || now - (time(t.updatedAt) ?? 0) < SUBAGENT_RECENT_MS)
+    .sort(byPriority)[0];
   if (child) return { kind: "subagent", family: familyOf(child.providerInstanceId, child.model) };
-  const other = topLevel(running).sort(byPriority)[0];
+  const other = topLevel(others.filter((t) => isActive(t.status))).sort(byPriority)[0];
   if (other) return { kind: "parallel", family: familyOf(other.providerInstanceId, other.model) };
   return null;
 }
@@ -139,9 +149,12 @@ export function activeState(
     head.recentRuns[0];
   const model = run?.model ?? head.thread.model ?? focus.model ?? null;
   const providerInstanceId = run?.providerInstanceId ?? head.thread.providerInstanceId ?? focus.providerInstanceId ?? null;
+  const own = phaseOf(head);
+  // While a subagent works, that is what the thread is doing, unless it is waiting on the user.
+  const delegating = companion?.kind === "subagent" && own !== "waiting_approval" && own !== "waiting_input";
   return {
     kind: "active",
-    phase: phaseOf(head),
+    phase: delegating ? "delegating" : own,
     model,
     providerInstanceId,
     family: familyOf(providerInstanceId, model),

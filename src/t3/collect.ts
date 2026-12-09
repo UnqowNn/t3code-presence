@@ -14,8 +14,12 @@ export async function collectState(t3: T3Client, opts: CollectOptions): Promise<
   const active = await t3.listThreads({ statuses: ACTIVE_STATUSES, limit: 40, includeSubagents: true });
   const { focus, activeCount } = pickFocus(active);
   if (focus) {
+    // Built-in subagents report "idle" while working, so also look at the most recently updated.
+    const recent = await t3.listThreads({ limit: 10, includeSubagents: true });
+    const known = new Set(active.map((t) => t.threadId));
+    const threads = [...active, ...recent.filter((t) => !known.has(t.threadId))];
     const head = await t3.readThreadHead(focus.threadId);
-    return activeState(focus, head, activeCount, companionOf(focus, active));
+    return activeState(focus, head, activeCount, companionOf(focus, threads, now));
   }
   if (opts.idleTimeoutMs <= 0) return { kind: "hidden" };
   const recent = topLevel(await t3.listThreads({ limit: 5 }));
