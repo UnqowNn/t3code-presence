@@ -13,6 +13,7 @@ const active: PresenceState = {
   family: "claude",
   startedAt: 1_765_300_000_000,
   othersActive: 2,
+  companion: null,
   projectId: "p1",
 };
 
@@ -69,6 +70,24 @@ describe("buildActivity", () => {
       base,
     );
     expect(idle?.largeImageKey).toBe("https://example.com/assets/anim/t3code-idle.gif");
+  });
+
+  it("shows two marks talking when there is a companion", () => {
+    const base = { ...opts, assetBaseUrl: "https://example.com/assets" };
+    const key = (s: PresenceState, o: CardOptions = base) => buildActivity(s, o)?.largeImageKey;
+    const sub = { ...active, companion: { kind: "subagent", family: "gemini" } } as const;
+    const duo = { ...active, companion: { kind: "parallel", family: "openai" } } as const;
+    expect(key(sub)).toBe("https://example.com/assets/anim/sub-claude-gemini.gif");
+    // Pairs are unordered: the file name sorts the two families.
+    expect(key(duo)).toBe("https://example.com/assets/anim/duo-claude-openai.gif");
+    expect(key({ ...duo, family: "openai", companion: { kind: "parallel", family: "claude" } })).toBe(
+      "https://example.com/assets/anim/duo-claude-openai.gif",
+    );
+    // Waiting on the user wins; hiding the parallel count hides the parallel pair too.
+    expect(key({ ...sub, phase: "waiting_approval" })).toBe("https://example.com/assets/anim/claude-waiting.gif");
+    expect(key(duo, { ...base, showParallelCount: false })).toBe("https://example.com/assets/anim/claude-thinking.gif");
+    // Static artwork has no pairs.
+    expect(key(sub, { ...base, animated: false })).toBe("https://example.com/assets/claude.png");
   });
 
   it("falls back to stills when animation is off", () => {

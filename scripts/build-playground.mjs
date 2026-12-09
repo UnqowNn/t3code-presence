@@ -73,6 +73,7 @@ const html = `<!doctype html>
         <select id="family"></select>
         <select id="mood"></select>
       </div>
+      <label class="row" style="grid-template-columns: 84px 1fr"><span>Companion</span><select id="partner"></select></label>
     </div>
     <div class="group" id="large-controls"><h2>Large image</h2></div>
     <div class="group" id="small-controls"><h2>Badge</h2></div>
@@ -115,9 +116,19 @@ ${engine}
 const $ = (id) => document.getElementById(id);
 const MODELS = { t3code: "GPT-6 Luna", claude: "Claude Opus 5.5", openai: "GPT-5.5 Codex", gemini: "Gemini 3 Pro", cursor: "Cursor Agent", opencode: "OpenCode" };
 const BADGE_FOR = { default: "phase-working", thinking: "phase-thinking", working: "phase-working", editing: "phase-editing", command: "phase-command", waiting: "phase-waiting", idle: "phase-idle" };
-const MOOD_LIST = ["default", ...MOOD_KEYS];
+const MOOD_LIST = ["default", ...MOOD_KEYS, "parallel", "subagent"];
+BADGE_FOR.parallel = "phase-working";
+BADGE_FOR.subagent = "phase-working";
 const large = { ...PRESETS.large }, small = { ...PRESETS.small };
-let family = "claude", mood = "thinking", loopS = 2.4;
+const duo = { ...PRESETS.duo };
+let family = "claude", partner = "openai", mood = "thinking", loopS = 2.4;
+/** Art and settings for a mood: the two-mark moods draw the companion too. */
+const sceneFor = (m) =>
+  m === "parallel"
+    ? new DotScene({ kind: "mark", art: duoArt(marks[family], marks[partner]), mood: moods[m], opts: duo })
+    : m === "subagent"
+      ? new DotScene({ kind: "mark", art: subArt(marks[family], marks[partner]), mood: moods[m], opts: duo })
+      : new DotScene({ kind: "mark", art: marks[family], mood: moods[m], opts: large });
 
 const SLIDERS = [
   ["grid", "Grid", 8, 36, 1],
@@ -147,12 +158,15 @@ function controls(host, target, skip, onChange) {
 
 for (const k of Object.keys(marks)) $("family").add(new Option(marks[k].label, k));
 for (const k of MOOD_LIST) $("mood").add(new Option(moods[k].label, k));
+for (const k of Object.keys(marks)) $("partner").add(new Option(marks[k].label, k));
+$("partner").value = partner;
+$("partner").onchange = (e) => { partner = e.target.value; build(); };
 $("family").value = family;
 $("mood").value = mood;
 
 let main, badge, strip = [];
 function build() {
-  main = new DotScene({ kind: "mark", art: marks[family], mood: moods[mood], opts: large });
+  main = sceneFor(mood);
   badge = new DotScene({ kind: "badge", art: badges[BADGE_FOR[mood]], opts: small });
   const host = $("strip");
   host.innerHTML = "";
@@ -164,9 +178,9 @@ function build() {
     fig.className = m === mood ? "on" : "";
     fig.onclick = () => { mood = m; $("mood").value = m; build(); };
     host.appendChild(fig);
-    return { scene: new DotScene({ kind: "mark", art: marks[family], mood: moods[m], opts: large }), canvas: c };
+    return { scene: sceneFor(m), canvas: c };
   });
-  $("card-phase").textContent = moods[mood === "default" ? "working" : mood].label;
+  $("card-phase").textContent = mood === "subagent" ? "Delegating to subagents" : mood === "parallel" ? "Working · +1 more running" : moods[mood === "default" ? "working" : mood].label;
   $("card-model").textContent = MODELS[family];
 }
 function retune(scenes, opts, key) {
@@ -175,7 +189,8 @@ function retune(scenes, opts, key) {
     if (key === "grid") s.build();
   }
 }
-controls($("large-controls"), large, [], (key) => retune([main, ...strip.map((x) => x.scene)], large, key));
+// Two-mark scenes keep their own (finer) preset.
+controls($("large-controls"), large, [], (key) => retune([main, ...strip.map((x) => x.scene)].filter((s) => !s.art.link), large, key));
 controls($("small-controls"), small, ["depth", "wobble", "cursor"], (key) => retune([badge], small, key));
 $("family").onchange = (e) => { family = e.target.value; build(); };
 $("mood").onchange = (e) => { mood = e.target.value; build(); };

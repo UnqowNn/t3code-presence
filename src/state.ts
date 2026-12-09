@@ -12,6 +12,7 @@ export interface ThreadSummaryLike {
   model?: string | null;
   providerInstanceId?: string | null;
   relationshipToParent?: string | null;
+  parentThreadId?: string | null;
   updatedAt: string;
 }
 
@@ -35,6 +36,13 @@ export interface ThreadHeadLike {
   items: ActivityItemLike[];
 }
 
+/** Another agent the focused thread is working alongside, drawn next to its mark. */
+export interface Companion {
+  /** "parallel": another top-level thread is running; "subagent": the focused thread's own child. */
+  kind: "parallel" | "subagent";
+  family: Family;
+}
+
 export type PresenceState =
   | {
       kind: "active";
@@ -45,6 +53,7 @@ export type PresenceState =
       startedAt: number | null;
       /** Other top-level threads that are also working. */
       othersActive: number;
+      companion: Companion | null;
       projectId: string | null;
     }
   | {
@@ -80,18 +89,33 @@ export function topLevel<T extends ThreadSummaryLike>(threads: T[]): T[] {
   return threads.filter((t) => !t.relationshipToParent);
 }
 
+const byPriority = (a: ThreadSummaryLike, b: ThreadSummaryLike): number => {
+  const p = (STATUS_PRIORITY[b.status] ?? 0) - (STATUS_PRIORITY[a.status] ?? 0);
+  if (p !== 0) return p;
+  return (time(b.updatedAt) ?? 0) - (time(a.updatedAt) ?? 0);
+};
+
 /**
  * Picks the thread the card should describe: one waiting on the user first (that is what
  * the user most needs to know), then the most recently active.
  */
 export function pickFocus<T extends ThreadSummaryLike>(threads: T[]): { focus: T | undefined; activeCount: number } {
   const active = topLevel(threads).filter((t) => isActive(t.status));
-  const sorted = [...active].sort((a, b) => {
-    const p = (STATUS_PRIORITY[b.status] ?? 0) - (STATUS_PRIORITY[a.status] ?? 0);
-    if (p !== 0) return p;
-    return (time(b.updatedAt) ?? 0) - (time(a.updatedAt) ?? 0);
-  });
+  const sorted = [...active].sort(byPriority);
   return { focus: sorted[0], activeCount: active.length };
+}
+
+/**
+ * Who the focused thread is "talking to": a running subagent of its own first, otherwise
+ * the next most relevant top-level thread running in parallel.
+ */
+export function companionOf(focus: ThreadSummaryLike, threads: ThreadSummaryLike[]): Companion | null {
+  const running = threads.filter((t) => t.threadId !== focus.threadId && isActive(t.status));
+  const child = running.filter((t) => t.parentThreadId === focus.threadId).sort(byPriority)[0];
+  if (child) return { kind: "subagent", family: familyOf(child.providerInstanceId, child.model) };
+  const other = topLevel(running).sort(byPriority)[0];
+  if (other) return { kind: "parallel", family: familyOf(other.providerInstanceId, other.model) };
+  return null;
 }
 
 export function phaseOf(head: ThreadHeadLike): Phase {
@@ -107,6 +131,7 @@ export function activeState(
   focus: ThreadSummaryLike,
   head: ThreadHeadLike,
   activeCount: number,
+  companion: Companion | null = null,
 ): PresenceState {
   const run =
     head.recentRuns.find((r) => r.runId === head.thread.activeRunId) ??
@@ -122,6 +147,7 @@ export function activeState(
     family: familyOf(providerInstanceId, model),
     startedAt: time(run?.startedAt),
     othersActive: Math.max(0, activeCount - 1),
+    companion,
     projectId: focus.projectId ?? null,
   };
 }

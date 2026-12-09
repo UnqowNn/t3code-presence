@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { phaseFromItem } from "../src/phase.js";
-import { activeState, idleState, phaseOf, pickFocus, type ThreadHeadLike, type ThreadSummaryLike } from "../src/state.js";
+import { activeState, companionOf, idleState, phaseOf, pickFocus, type ThreadHeadLike, type ThreadSummaryLike } from "../src/state.js";
 
 const thread = (over: Partial<ThreadSummaryLike>): ThreadSummaryLike => ({
   threadId: "t",
@@ -85,8 +85,36 @@ describe("activeState", () => {
       family: "openai",
       startedAt: Date.parse("2026-12-09T18:00:00.000Z"),
       othersActive: 2,
+      companion: null,
       projectId: "p1",
     });
+  });
+});
+
+describe("companionOf", () => {
+  const focus = thread({ threadId: "main" });
+
+  it("prefers the focused thread's own running subagent", () => {
+    const threads = [
+      focus,
+      thread({ threadId: "other", model: "gpt-6-luna", providerInstanceId: "codex" }),
+      thread({ threadId: "kid", parentThreadId: "main", relationshipToParent: "subagent", model: "gemini-3-pro", providerInstanceId: "gemini" }),
+    ];
+    expect(companionOf(focus, threads)).toEqual({ kind: "subagent", family: "gemini" });
+  });
+
+  it("falls back to a parallel top-level thread", () => {
+    const threads = [
+      focus,
+      thread({ threadId: "kid", parentThreadId: "main", relationshipToParent: "subagent", status: "completed" }),
+      thread({ threadId: "foreign-kid", parentThreadId: "x", relationshipToParent: "subagent" }),
+      thread({ threadId: "other", model: "gpt-6-luna", providerInstanceId: "codex" }),
+    ];
+    expect(companionOf(focus, threads)).toEqual({ kind: "parallel", family: "openai" });
+  });
+
+  it("is null when the focused thread works alone", () => {
+    expect(companionOf(focus, [focus, thread({ threadId: "done", status: "completed" })])).toBeNull();
   });
 });
 

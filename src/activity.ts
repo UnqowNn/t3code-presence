@@ -2,7 +2,7 @@ import type { SetActivity } from "@xhayper/discord-rpc";
 import type { Phase } from "./i18n.js";
 import { strings, type Lang } from "./i18n.js";
 import { prettyModel, providerLabel, type Family } from "./models.js";
-import type { PresenceState } from "./state.js";
+import type { Companion, PresenceState } from "./state.js";
 
 export interface CardOptions {
   language: Lang;
@@ -58,9 +58,22 @@ export function fitText(text: string, max = 128): string {
  * Large image key. Animated artwork has one loop per family and phase (`claude-thinking`), so the
  * model's mark itself moves the way the phase feels; static uploads only exist per family.
  */
-export function largeAsset(family: Family, phase: Phase, opts: Pick<CardOptions, "assetBaseUrl" | "animated">): string {
+export function largeAsset(
+  family: Family,
+  phase: Phase,
+  opts: Pick<CardOptions, "assetBaseUrl" | "animated" | "showParallelCount">,
+  companion: Companion | null = null,
+): string {
   const key = FAMILY_ASSET[family];
   if (!opts.assetBaseUrl || opts.animated === false) return key;
+  // Waiting on the user outranks everything: keep the amber "waiting" artwork then.
+  const waiting = phase === "waiting_approval" || phase === "waiting_input";
+  if (companion && !waiting) {
+    const other = FAMILY_ASSET[companion.family];
+    // Two marks talking: parent and its subagent, or two threads running side by side.
+    if (companion.kind === "subagent") return `sub-${key}-${other}`;
+    if (opts.showParallelCount !== false) return `duo-${[key, other].sort().join("-")}`;
+  }
   return `${key}-${phaseAsset(phase).slice("phase-".length)}`;
 }
 
@@ -103,7 +116,7 @@ export function buildActivity(state: PresenceState, opts: CardOptions): SetActiv
     details: fitText(t.phase[state.phase]),
     state: fitText(joinParts([model, project, more])),
     startTimestamp: opts.showElapsed && state.startedAt ? state.startedAt : undefined,
-    largeImageKey: image(largeAsset(state.family, state.phase, opts)),
+    largeImageKey: image(largeAsset(state.family, state.phase, opts, state.companion)),
     largeImageText: fitText(t.via(model, provider)),
     smallImageKey: image(phaseAsset(state.phase)),
     smallImageText: fitText(t.phase[state.phase]),

@@ -351,16 +351,120 @@ export const moods = {
   },
 };
 
+/** Two marks talking: a packet of light goes one way, then back, and the receiver lights up. */
+const LINK_MOOD = {
+  tint: hex("#e4e9ff"),
+  energy: 1,
+  wobble: [0.2, 0.1],
+  spin: 1,
+  light: 1,
+  breathe: 0.012,
+  flow: 0.25,
+  cursor: null,
+  glow: 0.7,
+};
+moods.parallel = { ...LINK_MOOD, label: "Parallel", sweep: { kind: "link", speed: 1, gain: 1, push: 0.05 } };
+moods.subagent = { ...LINK_MOOD, label: "Subagent", sweep: { kind: "link", speed: 1, gain: 1, push: 0.05 } };
+
 export const MOOD_KEYS = ["thinking", "working", "editing", "command", "waiting", "idle"];
 
 /** Size-related settings. The playground's sliders edit these; the renderer uses them as-is. */
 export const PRESETS = {
   large: { grid: 20, dotMin: 0.1, dotMax: 0.47, depth: 0.17, glow: 0.85, flow: 0.6, cursor: 0.65, wobble: 0.85, circle: false },
+  duo: { grid: 26, dotMin: 0.1, dotMax: 0.5, depth: 0.1, glow: 0.85, flow: 0.6, cursor: 0, wobble: 0.85, circle: false },
   small: { grid: 11, dotMin: 0.12, dotMax: 0.5, depth: 0.17, glow: 0.5, flow: 0.35, cursor: 0, wobble: 1, circle: true },
 };
 
 /** Badges move gently; their meaning is in the icon. */
 const BADGE_MOOD = { ...moods.default, tint: null, cursor: null, sweep: null, flow: 0.35, glow: 0.6 };
+
+// ── two marks in one picture ────────────────────────────────────────────────
+
+/**
+ * Places several marks in one field. Each part is { art, x, y, s }: centre and scale.
+ * The first two parts are the ends of the "link" the packet travels along.
+ */
+export function compose(parts, label) {
+  const local = (p, u, v) => [(u - p.x) / p.s, (v - p.y) / p.s];
+  const nearest = (u, v, t) => {
+    let best = parts[0], bd = Infinity;
+    for (const p of parts) {
+      const [x, y] = local(p, u, v);
+      const d = p.art.sdf(x, y, t) * p.s * p.art.lip;
+      if (d < bd) (bd = d), (best = p);
+    }
+    return [best, bd];
+  };
+  return {
+    label,
+    accent: parts[0].art.accent,
+    lip: 1,
+    link: [
+      [parts[0].x, parts[0].y, parts[0].s],
+      [parts[1].x, parts[1].y, parts[1].s],
+    ],
+    sdf: (u, v, t) => nearest(u, v, t)[1],
+    colorAt(u, v, t) {
+      const [p] = nearest(u, v, t);
+      if (!p.art.colorAt) return p.art.accent;
+      const [x, y] = local(p, u, v);
+      return p.art.colorAt(x, y, t);
+    },
+  };
+}
+
+/** Two threads working side by side: marks on a diagonal, same size. */
+export const duoArt = (a, b) =>
+  compose(
+    [
+      { art: a, x: -0.46, y: 0.46, s: 0.46 },
+      { art: b, x: 0.46, y: -0.46, s: 0.46 },
+    ],
+    `${a.label} + ${b.label}`,
+  );
+
+/** A thread and its subagent: the parent large, the subagent small below it. */
+export const subArt = (parent, child) =>
+  compose(
+    [
+      { art: parent, x: -0.16, y: 0.2, s: 0.6 },
+      { art: child, x: 0.6, y: -0.64, s: 0.3 },
+    ],
+    `${parent.label} → ${child.label}`,
+  );
+
+/**
+ * Where the message packet is at loop time t: first half of the loop it travels from the
+ * first mark to the second, second half it comes back. Returns position and progress.
+ */
+function packetAt(art, t, speed = 1) {
+  const [A, B] = art.link;
+  const half = frac((speed * t) / TAU) * 2;
+  const leg = Math.floor(half);
+  const p = half - leg;
+  const from = leg ? B : A, to = leg ? A : B;
+  const e = smooth(0, 1, p);
+  // A gentle arc, so it reads as something sent rather than a straight scan.
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const bow = Math.sin(Math.PI * e) * 0.1 * (leg ? -1 : 1);
+  return {
+    x: from[0] + dx * e - (dy / len) * bow,
+    y: from[1] + dy * e + (dx / len) * bow,
+    p,
+    from,
+    to,
+    A,
+    B,
+  };
+}
+
+/** Distance from (u, v) to segment a-b. */
+function segDist(u, v, a, b) {
+  const bx = b[0] - a[0], by = b[1] - a[1];
+  const h = clamp(((u - a[0]) * bx + (v - a[1]) * by) / (bx * bx + by * by));
+  return Math.hypot(u - a[0] - bx * h, v - a[1] - by * h);
+}
 
 // ── motion helpers ──────────────────────────────────────────────────────────
 
@@ -399,7 +503,7 @@ function flowAt(u, v, t) {
 }
 
 /** Extra light a sweep adds to a dot (0..~1), and its radial push for shockwaves. */
-function sweepAt(sw, u, v, t, h) {
+function sweepAt(sw, u, v, t, h, art, packet) {
   if (!sw) return 0;
   const g = sw.gain;
   switch (sw.kind) {
@@ -429,6 +533,20 @@ function sweepAt(sw, u, v, t, h) {
     }
     case "pulse":
       return g * (0.5 + 0.5 * Math.sin(sw.speed * t));
+    case "link": {
+      if (!packet) return 0;
+      const { x, y, p, from, to, A, B } = packet;
+      // Faint dotted channel between the two marks, kept clear of the marks themselves.
+      const away = Math.min(Math.hypot(u - A[0], v - A[1]) - A[2] * 0.8, Math.hypot(u - B[0], v - B[1]) - B[2] * 0.8);
+      const channel = away > 0 ? 0.22 * Math.exp(-((segDist(u, v, A, B) / 0.05) ** 2)) : 0;
+      // The packet, fading in as it leaves and out as it lands.
+      const fade = Math.sin(Math.PI * clamp(p * 1.15));
+      const pkt = 1.2 * Math.exp(-((Math.hypot(u - x, v - y) / 0.13) ** 2)) * fade;
+      // Sender glows as it sends, receiver flashes as it lands.
+      const send = (1 - smooth(0, 0.25, p)) * Math.exp(-((Math.hypot(u - from[0], v - from[1]) / (from[2] * 1.1)) ** 2));
+      const land = smooth(0.75, 1, p) * Math.exp(-((Math.hypot(u - to[0], v - to[1]) / (to[2] * 1.1)) ** 2));
+      return g * (channel + pkt + 0.45 * (send + land));
+    }
     default:
       return 0;
   }
@@ -515,6 +633,14 @@ export class DotScene {
         tx += (dx / r) * w;
         ty += (dy / r) * w;
       }
+      if (this.packet && m.sweep.push) {
+        // The packet nudges dots aside as it passes.
+        const dx = u - this.packet.x, dy = v - this.packet.y;
+        const r = Math.hypot(dx, dy) + 1e-4;
+        const w = Math.exp(-((r / 0.16) ** 2)) * m.sweep.push * Math.sin(Math.PI * this.packet.p);
+        tx += (dx / r) * w;
+        ty += (dy / r) * w;
+      }
       if (ringPush) {
         const r = Math.hypot(u, v) + 1e-4;
         const w = ringWave(r, ringK) * ringPush;
@@ -547,6 +673,7 @@ export class DotScene {
     const energy = m.energy;
     const isMark = this.kind === "mark";
     const cam = isMark ? this.camera(t) : null;
+    const packet = (this.packet = art.link && m.sweep?.kind === "link" ? packetAt(art, t, m.sweep.speed) : null);
 
     for (let k = 0; k < this.n; k++) {
       if (!this.live[k]) continue;
@@ -581,7 +708,7 @@ export class DotScene {
       if (f < amb) f = amb;
 
       // Mood light: sweeps and the cursor.
-      let boost = sweepAt(m.sweep, u, v, t, this.h1[k]);
+      let boost = sweepAt(m.sweep, u, v, t, this.h1[k], art, packet);
       if (cur && curGlow) boost += curGlow * Math.exp(-((Math.hypot(u - cur[0], v - cur[1]) / curR) ** 2));
       if (boost > 0) {
         const lit = mixRgb(tint, WHITE, hit ? 0.55 : 0.2);

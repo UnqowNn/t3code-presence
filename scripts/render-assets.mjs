@@ -3,6 +3,8 @@
 //   assets/anim/<family>.gif          model mark, neutral motion (fallback large image)
 //   assets/anim/<family>-<mood>.gif   model mark moving the way the current phase feels (large image)
 //   assets/anim/phase-<mood>.gif      phase badge (small image)
+//   assets/anim/duo-<a>-<b>.gif       two threads working in parallel (a, b sorted by name)
+//   assets/anim/sub-<parent>-<child>.gif  a thread talking to its subagent
 //   assets/<key>.png                  512×512 stills, for Discord "Art Assets" uploads
 //   docs/artwork.png                  every still on one sheet (README)
 //   docs/moods.png                    every family × mood at Discord size (review)
@@ -18,7 +20,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import gifenc from "gifenc";
-import { BG, DotScene, MOOD_KEYS, badges, marks, moods, renderLoop, renderStill } from "./dotfield.mjs";
+import { BG, DotScene, MOOD_KEYS, PRESETS, badges, duoArt, marks, moods, renderLoop, renderStill, subArt } from "./dotfield.mjs";
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 
@@ -119,6 +121,28 @@ function buildBadge(key) {
   console.log(`  ${key.padEnd(16)} ${kb} KB`);
 }
 
+const linkScene = (art, mood) => new DotScene({ kind: "mark", art, mood, opts: PRESETS.duo });
+
+/** Parallel pairs (unordered, so 21) and subagent pairs (ordered, so 36). */
+function buildPairs() {
+  const keys = Object.keys(marks);
+  let n = 0, kb = 0;
+  for (let i = 0; i < keys.length; i++) {
+    for (let j = i; j < keys.length; j++) {
+      const [a, b] = [keys[i], keys[j]].sort();
+      kb += writeGif(`duo-${a}-${b}`, linkScene(duoArt(marks[a], marks[b]), moods.parallel), LARGE_PX);
+      n++;
+    }
+  }
+  for (const parent of keys) {
+    for (const child of keys) {
+      kb += writeGif(`sub-${parent}-${child}`, linkScene(subArt(marks[parent], marks[child]), moods.subagent), LARGE_PX);
+      n++;
+    }
+  }
+  console.log(`  pairs      ${n} gifs, ${(kb / 1024).toFixed(1)} MB`);
+}
+
 /** Lays square RGBA tiles out on a sheet. */
 function sheet(tiles, cols, cell, pad) {
   const rows = Math.ceil(tiles.length / cols);
@@ -173,6 +197,7 @@ const started = Date.now();
 if (!args.includes("--sheet")) {
   for (const key of Object.keys(marks)) if (!only || only === key) buildFamily(key);
   if (!only) for (const key of Object.keys(badges)) buildBadge(key);
+  if (!only || only === "pairs") buildPairs();
 }
 sheets();
 console.log(`  done in ${((Date.now() - started) / 1000).toFixed(1)} s`);

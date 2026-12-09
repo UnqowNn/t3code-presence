@@ -20,6 +20,8 @@ function firstText(result: unknown): string | undefined {
 export interface ListThreadsArgs {
   statuses?: readonly string[];
   limit?: number;
+  /** Also list subagent threads (default false). */
+  includeSubagents?: boolean;
 }
 
 /** Thin read-only client over T3 Code's MCP endpoint. */
@@ -82,7 +84,7 @@ export class T3Client {
       "t3_thread_list",
       {
         allProjects: true,
-        includeSubagents: false,
+        includeSubagents: args.includeSubagents ?? false,
         limit: args.limit ?? 25,
         ...(args.statuses ? { statuses: [...args.statuses] } : {}),
       },

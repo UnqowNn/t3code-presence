@@ -56,7 +56,15 @@ Claude Opus 5.5 · +1 more running     ← model, other threads working in paral
 - **Live status.** The card follows the agent as it works: *Thinking*, *Reading files*, *Editing code*, *Running commands*, *Searching the codebase*, *Researching the web*, *Waiting for approval*, *Idle*…
 - **Changes with the model.** Claude, GPT/Codex, Gemini, Cursor and OpenCode each get their own animated mark and a readable model name (`claude-opus-5-5` → *Claude Opus 5.5*). Switch models mid-thread and the card follows.
 - **Dot-matrix animations.** Original, seamlessly looping artwork rendered from code, no vendor logos. Marks are lit 3D shapes drawn as a halftone of springy dots, nudged by a flow field and an invisible wandering cursor, with a soft glow. 6 marks × 6 phases, tuned for the ~80 px Discord actually shows.
-- **Parallel work.** When several threads run at once, the card shows the one that needs you first (an approval), otherwise the most recent, plus `+N more running`.
+- **Parallel work.** When several threads run at once, the card shows the one that needs you first (an approval), otherwise the most recent, plus `+N more running`. The image then shows both models on a diagonal, passing a packet of light back and forth.
+- **Subagents.** While a thread runs a subagent, its mark is drawn with the subagent's mark small below it, sending work down and getting results back. Subagents are never counted as parallel work.
+
+<p align="center">
+  <img src="assets/anim/duo-claude-openai.gif" width="80" alt="Claude and GPT working in parallel">
+  <img src="assets/anim/sub-claude-claude.gif" width="80" alt="Claude with a subagent">
+  <img src="assets/anim/sub-openai-gemini.gif" width="80" alt="GPT with a Gemini subagent">
+</p>
+
 - **Official, read-only integration.** Connects through T3 Code's own MCP endpoint with OAuth and asks only for the `orchestration:read` scope. It cannot start, message or stop threads.
 - **Private by default.** Only the model and the status are shown. Prompts, file names, thread titles and project names are never sent to Discord.
 - **Quiet and resilient.** Waits for T3 Code and Discord to start, reconnects on its own and hides the card after a configurable idle time.

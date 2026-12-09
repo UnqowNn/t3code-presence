@@ -1,4 +1,4 @@
-import { activeState, ACTIVE_STATUSES, idleState, pickFocus, topLevel, type PresenceState } from "../state.js";
+import { activeState, ACTIVE_STATUSES, companionOf, idleState, pickFocus, topLevel, type PresenceState } from "../state.js";
 import type { T3Client } from "./client.js";
 
 export interface CollectOptions {
@@ -9,11 +9,13 @@ export interface CollectOptions {
 /** One poll: works out what the card should say right now. Two or three local MCP calls. */
 export async function collectState(t3: T3Client, opts: CollectOptions): Promise<PresenceState> {
   const now = opts.now ?? Date.now();
-  const active = await t3.listThreads({ statuses: ACTIVE_STATUSES, limit: 25 });
+  // Subagent threads are included only to see which thread is talking to one; they are never
+  // the focus and never counted as parallel work.
+  const active = await t3.listThreads({ statuses: ACTIVE_STATUSES, limit: 40, includeSubagents: true });
   const { focus, activeCount } = pickFocus(active);
   if (focus) {
     const head = await t3.readThreadHead(focus.threadId);
-    return activeState(focus, head, activeCount);
+    return activeState(focus, head, activeCount, companionOf(focus, active));
   }
   if (opts.idleTimeoutMs <= 0) return { kind: "hidden" };
   const recent = topLevel(await t3.listThreads({ limit: 5 }));

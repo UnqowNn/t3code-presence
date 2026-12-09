@@ -14,6 +14,7 @@ export const ThreadSummarySchema = z.object({
   model: nullableString,
   providerInstanceId: nullableString,
   relationshipToParent: nullableString,
+  parentThreadId: nullableString,
   updatedAt: z.string(),
 });
 export type ThreadSummary = z.infer<typeof ThreadSummarySchema>;
