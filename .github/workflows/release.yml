@@ -1,7 +1,8 @@
 name: Release
 
 # Push a tag like v0.2.0 to publish that version to npm and create a GitHub release.
-# Needs an npm automation token in the repository secret NPM_TOKEN.
+# Publishes through npm Trusted Publishing (OIDC). NPM_TOKEN is only a fallback
+# until the trusted publisher is set up on npmjs.com.
 on:
   push:
     tags: ["v*"]
@@ -20,6 +21,8 @@ jobs:
           node-version: 22
           cache: npm
           registry-url: https://registry.npmjs.org
+      # Trusted Publishing (OIDC, no token) needs npm 11.5+; Node 22 ships npm 10.
+      - run: npm install -g npm@11
       - run: npm ci
       - name: Tag matches package.json
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
