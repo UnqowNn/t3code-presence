@@ -10,6 +10,13 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/t3code-presence"><img src="https://img.shields.io/npm/v/t3code-presence?color=c9a227&label=npm" alt="npm"></a>
+  <a href="https://github.com/UnqowNn/t3code-presence/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/UnqowNn/t3code-presence/ci.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-555" alt="Windows, macOS, Linux">
+</p>
+
+<p align="center">
   <a href="README.tr.md">Türkçe</a> ·
   <a href="#install">Install</a> ·
   <a href="#privacy">Privacy</a> ·
@@ -75,30 +82,54 @@ Claude Opus 5.5 · +1 more running     ← model, other threads working in paral
 
 - [T3 Code](https://t3.codes) desktop app (or a `t3 serve` server) on the same machine
 - Discord desktop app
-- Node.js 20 or newer
+- Node.js 20 or newer (the Windows installer adds it for you if it is missing)
 
 ## Install
+
+**Windows** (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/UnqowNn/t3code-presence/main/install/install.ps1 | iex
+```
+
+**macOS / Linux**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/UnqowNn/t3code-presence/main/install/install.sh | sh
+```
+
+**Already have Node.js?**
+
+```bash
+npx t3code-presence setup
+```
+
+That's it. Setup does four things, and you can run it again any time (finished steps are skipped):
+
+1. Installs the `t3code-presence` command (from npm).
+2. Opens your browser once so you can approve **read-only** access in T3 Code.
+3. Turns on autostart, so it starts hidden every time you sign in to your computer.
+4. Starts it in the background right now.
+
+Open T3 Code before running setup. To remove everything later: `t3code-presence uninstall`.
+
+<details>
+<summary>Install from source</summary>
 
 ```bash
 git clone https://github.com/UnqowNn/t3code-presence.git
 cd t3code-presence
 npm install && npm run build && npm install -g .
-
-t3code-presence login      # once: approve read-only access in your browser
-t3code-presence start      # runs until you press Ctrl+C
+t3code-presence setup
 ```
 
-`npm install -g .` links the `t3code-presence` command to this folder, so keep the folder where it is (autostart points at it).
+`npm install -g .` links the command to this folder, so keep the folder where it is (autostart points at it).
 
-To start it automatically, hidden, whenever you sign in to your computer:
+</details>
 
-```bash
-t3code-presence autostart on
-```
+### About signing in
 
-### About `login`
-
-`login` opens T3 Code's consent page in your browser. If the page asks for a **sign-in code**, create a one-time code in T3 Code under **Settings → Sharing & access** (or run `t3 auth pairing create --scope orchestration:read --ttl 10m`) and paste it there. Treat that code like a password. Then choose **Read only** and approve.
+Setup (or `login`) opens T3 Code's consent page in your browser. If the page asks for a **sign-in code**, create a one-time code in T3 Code under **Settings → Sharing & access** (or run `t3 auth pairing create --scope orchestration:read --ttl 10m`) and paste it there. Treat that code like a password. Then choose **Read only** and approve.
 
 The sign-in lasts 30 days. When it expires, the card disappears and the log asks you to run `login` again. You can revoke access at any time in **Settings → Sharing & access**.
 
@@ -106,12 +137,15 @@ The sign-in lasts 30 days. When it expires, the card disappears and the log asks
 
 | Command | What it does |
 | --- | --- |
+| `setup` | One-step install: sign in, autostart, start in the background |
 | `login` | Connect to T3 Code (read-only OAuth) |
 | `start` | Run the presence in the foreground (`--verbose` for detailed logs) |
+| `stop` | Stop the running presence |
 | `status` | Show connection status and a preview of the card in your terminal |
 | `autostart on` / `off` | Start hidden at sign-in (Windows Startup folder, macOS LaunchAgent, Linux XDG autostart) |
 | `config` / `config init` | Print the effective config / create a starter config file |
 | `logout` | Forget the stored sign-in |
+| `uninstall` | Stop it, remove autostart and delete its sign-in, config and log |
 
 ## Privacy
 

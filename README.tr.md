@@ -10,6 +10,13 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/t3code-presence"><img src="https://img.shields.io/npm/v/t3code-presence?color=c9a227&label=npm" alt="npm"></a>
+  <a href="https://github.com/UnqowNn/t3code-presence/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/UnqowNn/t3code-presence/ci.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-555" alt="Windows, macOS, Linux">
+</p>
+
+<p align="center">
   <a href="README.md">English</a> ·
   <a href="#kurulum">Kurulum</a> ·
   <a href="#gizlilik">Gizlilik</a> ·
@@ -74,30 +81,54 @@ Claude Opus 5.5 · +1 paralel görev    ← model ve aynı anda çalışan diğe
 
 - Aynı bilgisayarda [T3 Code](https://t3.codes) masaüstü uygulaması (veya `t3 serve`)
 - Discord masaüstü uygulaması
-- Node.js 20 veya üstü
+- Node.js 20 veya üstü (Windows kurulum betiği yoksa kendisi kurar)
 
 ## Kurulum
+
+**Windows** (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/UnqowNn/t3code-presence/main/install/install.ps1 | iex
+```
+
+**macOS / Linux**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/UnqowNn/t3code-presence/main/install/install.sh | sh
+```
+
+**Node.js zaten kuruluysa:**
+
+```bash
+npx t3code-presence setup
+```
+
+Bu kadar. Kurulum dört şey yapar ve istediğin zaman yeniden çalıştırabilirsin (tamamlanan adımlar atlanır):
+
+1. `t3code-presence` komutunu npm'den kurar.
+2. T3 Code'da **salt okuma** iznini onaylaman için tarayıcıyı bir kez açar.
+3. Otomatik başlatmayı açar, bilgisayara her girişte gizlice çalışır.
+4. Kartı hemen arka planda başlatır.
+
+Kurulumdan önce T3 Code'u aç. Sonradan her şeyi kaldırmak için: `t3code-presence uninstall`.
+
+<details>
+<summary>Kaynaktan kurulum</summary>
 
 ```bash
 git clone https://github.com/UnqowNn/t3code-presence.git
 cd t3code-presence
 npm install && npm run build && npm install -g .
-
-t3code-presence login      # bir kez: tarayıcıda salt okuma iznini onayla
-t3code-presence start      # Ctrl+C'ye basana kadar çalışır
+t3code-presence setup
 ```
 
 `npm install -g .` komutu `t3code-presence` komutunu bu klasöre bağlar. Klasörü taşıma, otomatik başlatma da bu klasörü kullanır.
 
-Bilgisayara her girişte gizlice kendiliğinden başlaması için:
+</details>
 
-```bash
-t3code-presence autostart on
-```
+### Giriş hakkında
 
-### `login` hakkında
-
-`login`, tarayıcıda T3 Code'un onay sayfasını açar. Sayfa bir **sign-in code** isterse T3 Code'da **Settings → Sharing & access** bölümünden tek kullanımlık bir kod oluştur (veya `t3 auth pairing create --scope orchestration:read --ttl 10m` komutunu çalıştır) ve kutuya yapıştır. Bu koda şifre gibi davran, kimseyle paylaşma. Ardından **Read only** seçeneğini seçip onayla.
+Kurulum (veya `login`) tarayıcıda T3 Code'un onay sayfasını açar. Sayfa bir **sign-in code** isterse T3 Code'da **Settings → Sharing & access** bölümünden tek kullanımlık bir kod oluştur (veya `t3 auth pairing create --scope orchestration:read --ttl 10m` komutunu çalıştır) ve kutuya yapıştır. Bu koda şifre gibi davran, kimseyle paylaşma. Ardından **Read only** seçeneğini seçip onayla.
 
 Giriş 30 gün geçerlidir. Süresi dolunca kart kaybolur ve log dosyası `login` komutunu yeniden çalıştırmanı söyler. Erişimi istediğin an **Settings → Sharing & access** bölümünden iptal edebilirsin.
 
@@ -105,12 +136,15 @@ Giriş 30 gün geçerlidir. Süresi dolunca kart kaybolur ve log dosyası `login
 
 | Komut | Ne yapar |
 | --- | --- |
+| `setup` | Tek adımda kurulum: giriş, otomatik başlatma, arka planda çalıştırma |
 | `login` | T3 Code'a bağlanır (salt okunur OAuth) |
 | `start` | Kartı ön planda çalıştırır (`--verbose` ile ayrıntılı log) |
+| `stop` | Çalışan kartı durdurur |
 | `status` | Bağlantı durumunu ve kartın önizlemesini terminalde gösterir |
 | `autostart on` / `off` | Bilgisayara girişte gizlice başlatmayı açar/kapatır |
 | `config` / `config init` | Geçerli ayarları gösterir / örnek ayar dosyası oluşturur |
 | `logout` | Kayıtlı girişi siler |
+| `uninstall` | Durdurur, otomatik başlatmayı kaldırır, giriş/ayar/log dosyalarını siler |
 
 ## Gizlilik
 

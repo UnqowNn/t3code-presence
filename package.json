@@ -1,6 +1,6 @@
 {
   "name": "t3code-presence",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Discord Rich Presence for T3 Code: shows the model you're using and what your agent is doing, read-only through T3 Code's official MCP interface.",
   "type": "module",
   "author": "UnqowNn",
@@ -19,7 +19,8 @@
     "dist/",
     "README.md",
     "README.tr.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
