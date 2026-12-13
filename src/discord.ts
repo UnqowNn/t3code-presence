@@ -5,7 +5,19 @@ import { errorMessage, log } from "./log.js";
 const MIN_UPDATE_INTERVAL_MS = 4_500;
 const MAX_RETRY_MS = 60_000;
 
+/** A Discord that is restarting or updating can accept the socket and then never answer. */
+const CALL_TIMEOUT_MS = 10_000;
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Rejects if `p` has not settled in `ms`, so one silent call cannot freeze every later update. */
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} timed out after ${ms / 1000}s`)), ms);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
 
 /**
  * Keeps one Discord RPC connection alive and pushes only changed activities, throttled.
@@ -46,7 +58,7 @@ export class DiscordPresence {
       this.reset();
     });
     try {
-      await client.login();
+      await withTimeout(client.login(), CALL_TIMEOUT_MS, "Discord login");
       this.client = client;
       this.ready = true;
       this.lastSentKey = undefined;
@@ -96,8 +108,8 @@ export class DiscordPresence {
         const activity = this.desired;
         const key = JSON.stringify(activity);
         if (key === this.lastSentKey) continue;
-        if (activity) await this.client.user.setActivity(activity);
-        else await this.client.user.clearActivity();
+        if (activity) await withTimeout(this.client.user.setActivity(activity), CALL_TIMEOUT_MS, "setActivity");
+        else await withTimeout(this.client.user.clearActivity(), CALL_TIMEOUT_MS, "clearActivity");
         this.lastSentKey = key;
         this.lastSentAt = Date.now();
         log.debug(activity ? `Card: ${activity.details} | ${activity.state}` : "Card cleared.");
